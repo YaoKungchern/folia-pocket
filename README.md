@@ -28,9 +28,22 @@ Lyrics Reimagined // 辞曲新境
 [使用指南](https://folia-site.cielaniska.top/guide/)
 ·
 [技术说明](docs/technical.md)
+·
+[掌机移植](pocket/README.md)
 
 </div>
 
+## 掌机移植版（folia-pocket）
+
+本仓库是 [chthollyphile/folia-major](https://github.com/chthollyphile/folia-major) 的掌机（Pocket）移植分支：**不修改 Folia 应用源码**，只新增 [`pocket/`](pocket/README.md) 运行层，把 Folia 带到 720×480 fbdev、没有桌面环境的开源 Linux 掌机（实测 Anbernic RG34XX-SP / H700 / muOS）。
+
+- **纯手柄操作**：`folia-inputd`（evdev → XTest）——左右摇杆、十字键移动鼠标；A / L1 / L3 / R1 / R3 左键；B / L2 / R2 右键；Y / X 滚轮上下；Start 短按熄屏/唤醒；Start+Select 退出回前端
+- **显示**：Xorg fbdev（ShadowFB）720×480 + Electron `--ozone-platform=x11 --force-device-scale-factor=0.6`；Mali-G31 经自写 EGL shim（`pocket/src/eglshim.c`）+ ANGLE `gl-egl` 提供 WebGL
+- **音频**：PipeWire + pipewire-pulse → ALSA
+- **自动更新**：`pocket/update.py`（上游 Linux 包只检查更新；这里在应用退出时自动替换 `app/`）
+- **保留上游功能**：在线音源（QQ 音乐、酷狗内置；网易云可装 `folium-netease` 社区音源模组）、AMLL 歌词、歌词动画、本地曲库
+
+安装步骤、手柄映射、性能调优与已知限制见 **[pocket/README.md](pocket/README.md)**；完整实测记录（黑屏根因、帧率数据、验证清单）见 **[pocket/docs/Folia-掌机移植说明.md](pocket/docs/Folia-掌机移植说明.md)**。
 ## 项目简介
 
 Folia是一个以全屏沉浸式歌词播放为核心的在线音乐播放器，支持酷狗、QQ 音乐、Navidrome 和本地音乐库，桌面端还支持波点音乐、YouTube Music 和 Spotify，并可经音源模组接入更多平台（网易云由第三方音源模组提供，可在模组市场安装），通过智能歌词匹配，AI生成配色主题，以及多种全屏歌词动画为用户提供独特的听歌体验。

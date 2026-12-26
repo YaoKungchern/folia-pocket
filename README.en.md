@@ -26,9 +26,22 @@ Lyrics Reimagined // 辞曲新境
 [User Guide](https://folia-site.cielaniska.top/guide/)
 ·
 [Technical Notes](docs/technical.md)
+·
+[Handheld port](pocket/README.md)
 
 </div>
 
+## Handheld port (folia-pocket)
+
+This fork adds a **handheld runtime layer** for Folia — no changes to the Folia application source — so it runs on 720×480 fbdev Linux handhelds with no desktop (tested on Anbernic RG34XX-SP / H700 / muOS).
+
+- **Gamepad only**: `folia-inputd` (evdev → XTest) — both sticks and the D-pad move the mouse; A/L1/L3/R1/R3 = left click; B/L2/R2 = right click; Y/X = wheel; Start short-press = screen off/on; Start+Select = quit back to the frontend.
+- **Display**: Xorg fbdev (ShadowFB) 720×480 + Electron `--ozone-platform=x11 --force-device-scale-factor=0.6`; Mali-G31 WebGL via a small EGL shim (`pocket/src/eglshim.c`) and ANGLE `gl-egl`.
+- **Audio**: PipeWire + pipewire-pulse → ALSA.
+- **Auto update**: `pocket/update.py` downloads the official arm64 release in the background and swaps `app/` on exit.
+- **Upstream features kept**: online sources (QQ Music, KuGou built in; NetEase via the `folium-netease` community source mod), AMLL lyrics, lyric visualizers, local library.
+
+See **[pocket/README.md](pocket/README.md)** for installation, gamepad mapping, performance tuning and known limitations; the full field notes (black-screen root cause, frame-rate data, verification checklist) are in **[pocket/docs/Folia-掌机移植说明.md](pocket/docs/Folia-掌机移植说明.md)**.
 ## About
 
 Folia is an online music player built around full-screen, immersive lyrics. It supports Kugou, QQ Music, Navidrome, and local music libraries; the desktop app also supports Bodian Music, YouTube Music, and Spotify, and source mods add more platforms (NetEase Cloud Music comes from a third-party source mod in the mod market). Smart lyric matching, AI-generated color themes, and a range of full-screen lyric animations make listening feel different.
