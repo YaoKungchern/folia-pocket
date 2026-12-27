@@ -83,3 +83,7 @@
 - 启动日志有 `[KuGouSession] save-failed`（酷狗会话保存失败）；
 - 屏幕：720x480 fbdev；Mali-G31 已通过 EGL shim + ANGLE 用于 WebGL，但 Chromium 合成仍是软件（`gpu_compositing=disabled_software`）；SwiftShader 模式不可用（1–7fps）；
 - 首次启动有版本更新弹窗与「认识思索模式」/「认识 Folia」引导，需点击关闭。
+
+## 发布包（2026-12-27 打包）
+- 目录结构：`Folia/` 下含 `Folia.sh`、`folia/`（launcher.sh、xorg-fb.conf、update.py、version=0.8.6、eglshim.c、bin/{folia-inputd,fbtool,eglshim.so}、app/ 为官方 0.8.6）、`imgs/Folia.png`、`使用说明.txt`；不含 `home/`（用户数据、模组）和日志，首次启动自建 home。
+- 压缩包：`Folia-0.8.6-pocket-H700.tar.gz`（sha256 `3e59c281a8076be571eccc058ef4a78fcce8013142f48eb786f81897af2a83c5`）与 `Folia-0.8.6-pocket-H700.zip`（sha256 `0b60d67ed99de8fd9ed3f1c56e3697daff28c8cab6688ae06ebe291349c000fe`），各带 `.sha256` 文件；tar/zip 内保留可执行权限。
