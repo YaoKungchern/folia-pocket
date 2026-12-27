@@ -86,7 +86,7 @@
 
 ## 发布包（2026-12-27 打包）
 - 解包目录：`E:\document\folia\dist\Folia\` —— `Folia.sh`、`folia/`（launcher.sh、xorg-fb.conf、update.py、version=0.8.6、eglshim.c、bin/{folia-inputd,fbtool,eglshim.so}、app/ 为官方 0.8.6）、`imgs/Folia.png`、`使用说明.txt`；不含 `home/`（用户数据、模组）和日志，首次启动自建 home。
-- 压缩包：`dist\Folia-0.8.6-pocket-H700.tar.gz`（295,157,040 B，sha256 `3e59c281a8076be571eccc058ef4a78fcce8013142f48eb786f81897af2a83c5`）与 `dist\Folia-0.8.6-pocket-H700.zip`（295,188,075 B，sha256 `0b60d67ed99de8fd9ed3f1c56e3697daff28c8cab6688ae06ebe291349c000fe`），各带 `.sha256` 文件；tar/zip 内保留可执行权限（Folia.sh、launcher.sh、bin/*、folia-major 0755）。
+- 压缩包：`dist\Folia-0.8.6-pocket-H700.tar.gz`（295,157,982 B，sha256 `35c4e52dba707aebf3e80286c67346956578e541cd29b3901790ada146d028df`）与 `dist\Folia-0.8.6-pocket-H700.zip`（295,188,898 B，sha256 `bf9b8bba967dec43e1daccecb4687b13fb6e29a203107aeea6d5d4bafa90de3d`），各带 `.sha256` 文件；tar/zip 内保留可执行权限（Folia.sh、launcher.sh、bin/*、folia-major 0755）。
 - 打包脚本：`tools/buildpack.py`（解压 0.8.6 tgz 到 dist/Folia/folia/app）、`tools/packtar.py`、`tools/packzip.py`；说明文本源 `tools/使用说明.txt`。
 
 ## 播放页封面显示排查（2026-12-27）

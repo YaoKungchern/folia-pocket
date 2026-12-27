@@ -77,6 +77,8 @@ FOLIA_TGZ=/path/to/folia-major-0.8.6-linux-arm64.tar.gz sudo bash pocket/install
 | X(307) | 滚轮上一位（button 4） |
 | Start(311) 短按 | 黑屏（全屏黑窗，吞掉输入）/ 再按唤醒 |
 | Start + Select(310) | 退出 Folia，回到 muOS 前端 |
+| 音量键（KEY_VOLUMEUP 115 / KEY_VOLUMEDOWN 114，event1/event2） | 调 PipeWire 默认 sink 音量 ±5%（`pactl set-sink-volume @DEFAULT_SINK@ ±5%`，失败回退 ALSA `digital volume` 4±） |
+| 静音键（KEY_MUTE 113，event0 / event2） | 切换默认 sink 静音（`pactl set-sink-mute @DEFAULT_SINK@ toggle`，回退 `amixer -c 0 sset 'SPK' toggle`） |
 
 ## 首次启动后建议的应用设置（已在本机验证）
 
