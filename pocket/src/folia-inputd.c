@@ -12,6 +12,7 @@
 #include <signal.h>
 #include <poll.h>
 #include <sys/ioctl.h>
+#include <sys/wait.h>
 #include <linux/input.h>
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
@@ -63,6 +64,8 @@ static long long start_t = 0;
 static int left_refs = 0, right_refs = 0;
 static int forwarded[512]; /* key -> we sent a press */
 static long long last_raise = 0;
+static int vol_last_code = -1;
+static long long vol_last_t = 0;
 
 static long long now_ms(void) {
     struct timespec ts;
@@ -126,6 +129,29 @@ static void mouse_button(int button, int* refs, int down) {
     } else if (*refs > 0) {
         (*refs)--;
         if (*refs == 0) { XTestFakeButtonEvent(dpy, button, False, 0); XFlush(dpy); }
+    }
+}
+
+/* 音量键：PipeWire/PulseAudio 的默认 sink 是当前实际发声的音量旋钮；
+ * 没有 pactl 或脉冲服务时退回 ALSA 混音器（与 muOS 前端一致）。 */
+static void adjust_volume(int code) {
+    long long now = now_ms();
+    if (code == vol_last_code && now - vol_last_t < 120) return; /* 两个输入设备都报同一键时去重 */
+    vol_last_code = code; vol_last_t = now;
+    const char *cmd;
+    if (code == KEY_VOLUMEUP)
+        cmd = "pactl set-sink-volume @DEFAULT_SINK@ +5% 2>/dev/null || amixer -c 0 sset 'digital volume' 4+ >/dev/null 2>&1";
+    else if (code == KEY_VOLUMEDOWN)
+        cmd = "pactl set-sink-volume @DEFAULT_SINK@ -5% 2>/dev/null || amixer -c 0 sset 'digital volume' 4- >/dev/null 2>&1";
+    else if (code == KEY_MUTE)
+        cmd = "pactl set-sink-mute @DEFAULT_SINK@ toggle 2>/dev/null || amixer -c 0 sset 'SPK' toggle >/dev/null 2>&1";
+    else return;
+    fprintf(stderr, "[inputd] volume key %d\n", code);
+    pid_t p = fork();
+    if (p == 0) {
+        setsid();
+        execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
+        _exit(127);
     }
 }
 
@@ -197,8 +223,14 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--display") && i + 1 < argc) setenv("DISPLAY", argv[++i], 1);
     }
     signal(SIGTERM, on_signal); signal(SIGINT, on_signal); signal(SIGHUP, on_signal);
+    signal(SIGCHLD, SIG_IGN);
     int fd = open(evdev_path, O_RDONLY | O_NONBLOCK);
     if (fd < 0) { perror("[inputd] open evdev"); return 1; }
+    /* 音量键/静音键可能在其它输入设备上（H700: ANBERNIC-keys=event1 已含 114/115，
+     * dierct-keys-polled=event2、axp2202-pek=event0 也可能报）；都打开一起监听。 */
+    int vfds[3]; int nv = 1; vfds[0] = fd;
+    { const char *extra[2] = { "/dev/input/event0", "/dev/input/event2" }; int xi;
+      for (xi = 0; xi < 2; xi++) { int xf = open(extra[xi], O_RDONLY | O_NONBLOCK); if (xf >= 0 && nv < 3) vfds[nv++] = xf; } }
     int axis_codes[4] = { AXIS_LX, AXIS_LY, AXIS_RX, AXIS_RY };
     for (i = 0; i < 4; i++) {
         struct input_absinfo ai;
@@ -216,15 +248,24 @@ int main(int argc, char **argv) {
     }
     long long last = now_ms();
     while (running) {
-        struct pollfd pfd; pfd.fd = fd; pfd.events = POLLIN;
-        int pr = poll(&pfd, 1, 8);
-        if (pr > 0 && (pfd.revents & POLLIN)) {
-            struct input_event evs[64];
-            ssize_t n = read(fd, evs, sizeof evs);
-            ssize_t k;
-            for (k = 0; n > 0 && k < n / (ssize_t)sizeof(struct input_event); k++) {
-                if (evs[k].type == EV_ABS) handle_abs(evs[k].code, evs[k].value);
-                else if (evs[k].type == EV_KEY) handle_key(evs[k].code, evs[k].value);
+        struct pollfd pfds[3]; int j;
+        for (j = 0; j < nv; j++) { pfds[j].fd = vfds[j]; pfds[j].events = POLLIN; pfds[j].revents = 0; }
+        int pr = poll(pfds, nv, 8);
+        if (pr > 0) {
+            for (j = 0; j < nv; j++) {
+                if (!(pfds[j].revents & POLLIN)) continue;
+                struct input_event evs[64];
+                ssize_t n = read(pfds[j].fd, evs, sizeof evs);
+                ssize_t k;
+                for (k = 0; n > 0 && k < n / (ssize_t)sizeof(struct input_event); k++) {
+                    if (evs[k].type == EV_KEY && (evs[k].code == KEY_VOLUMEUP || evs[k].code == KEY_VOLUMEDOWN || evs[k].code == KEY_MUTE)) {
+                        if (evs[k].value == 1) adjust_volume(evs[k].code);
+                        continue;
+                    }
+                    if (j != 0) continue; /* 只有手柄设备驱动鼠标/滚轮/按键映射 */
+                    if (evs[k].type == EV_ABS) handle_abs(evs[k].code, evs[k].value);
+                    else if (evs[k].type == EV_KEY) handle_key(evs[k].code, evs[k].value);
+                }
             }
         } else if (pr < 0 && errno != EINTR) {
             break;

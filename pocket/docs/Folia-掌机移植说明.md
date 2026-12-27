@@ -95,3 +95,9 @@
 - 实测：网易云封面（p3.music.126.net）与 QQ 封面（y.gtimg.cn，应用会改 https）在页面内 `Image(crossOrigin='anonymous')` 都能正常加载；在播放页逐样式扫描 17 个可视化：`monet` 显示 304×304 专辑封面，`pendolo` 把封面画进 canvas，其余样式（tune/still/classic/partita/cadenza/cappella/claddagh/diorama/nebbia/fume/machi/metaphor/sonnet/tempera/tilt）本身不显示专辑封面（只有底部条 44px 隐藏缩略图），属样式设计。
 - 另一诱因：QQ 音乐登录态过期时点歌返回「QQ音乐未返回音频 登录后或许可以播放」，播放页会空白（无歌词无封面）；重新扫码登录 QQ 后播放 渡口（蔡琴）封面正常。
 - 结论：封面链路本身正常；「播放界面不显示封面」是部分歌词样式本身不显示封面，或 QQ 登录过期导致播放失败。QQ 登录态因无 keyring 重启后可能变为「QQ音乐的登录已过期」，需重新扫码。
+
+## 音量键（2026-12-27 修复）
+- 现象：播放中按音量键（KEY_VOLUMEUP/KEY_VOLUMEDOWN）无反应；Folia 声音走 PipeWire 默认 sink，muOS 前端的 ALSA 混音器（tinymixer）不会影响它。
+- 原因：`folia-inputd` 原来只映射手柄按键/摇杆/滚轮，没有处理音量键；H700 上音量键在 event1（ANBERNIC-keys）与 event2（dierct-keys-polled），静音键在 event0（axp2202-pek）。
+- 修复（`app/folia-inputd.c` → `bin/folia-inputd`，md5 `e021f3d3333725b00b5dfda7e3b73f5a`）：inputd 同时监听 `/dev/input/event0`、`event1`、`event2`，收到 114/115/113（value=1，同键 120 ms 去重）时 fork 执行：`pactl set-sink-volume @DEFAULT_SINK@ +5%` / `-5%`（失败回退 `amixer -c 0 sset 'digital volume' 4+/-`），静音用 `pactl set-sink-mute @DEFAULT_SINK@ toggle`（回退 `amixer -c 0 sset 'SPK' toggle`）；stderr 打印 `[inputd] volume key <code>` 到 `folia-launch.log`。
+- 验证：用 `/dev/uinput` 造虚拟键盘（voltest）发 KEY_VOLUMEUP/DOWN，日志出现 `[inputd] volume key 115` / `114`，`pactl get-sink-volume` 74% → 79% → 74%；ALSA digital volume 保持 100%。
