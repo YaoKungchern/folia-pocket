@@ -2,10 +2,10 @@
 
 ## 安装位置与启动
 - 卡2：`/mnt/sdcard/Roms/APPS/Folia.sh`（前端「APPS」中显示 Folia）；`Folia.sh` 调用 `/mnt/sdcard/Roms/APPS/folia/launcher.sh`。
-- 图标：`/mnt/sdcard/Roms/APPS/imgs/Folia.png`（256×256 PNG，取自官方 `app/resources/icon.png` 512×512 缩放；与 `网易云音乐.png`、`ROCreader.png` 同规则：文件名 = 入口脚本名）；仓库内 `pocket/icon/Folia.png`。
+- 图标：`/mnt/sdcard/Roms/APPS/imgs/Folia.png`（256×256 PNG，取自官方 `app/resources/icon.png` 512×512 缩放；与 `网易云音乐.png`、`ROCreader.png` 同规则：文件名 = 入口脚本名）；本地备份 `device_backups/Folia.png`。
 - 应用本体：`/mnt/sdcard/Roms/APPS/folia/app/`（官方 v0.8.6 linux-arm64 包解压，未改二进制；2026-12-27 从 0.8.4 升级）。
 - 配置与数据：`/mnt/sdcard/Roms/APPS/folia/home/`；日志：`/mnt/sdcard/Roms/APPS/folia/folia-launch.log`、`update.log`、`xorg.log`。
-- 版本化备份：本仓库 `pocket/` 目录（launcher.sh、Folia.sh、update.py、xorg-fb.conf、folia-inputd/eglshim/fbtool 的源码与预编译二进制、icon/Folia.png、docs/）。
+- 本地备份：`E:\document\folia\device_backups\`（launcher.sh、update.py、xorg-fb.conf、version、media-session.conf、folia-inputd 及源码、eglshim 源码与 .so、fbtool、Folia.sh、Folia.png）。
 
 ## 运行时栈（launcher.sh）
 1. 检测自己是否在 `launcher.service` cgroup 内：
@@ -53,14 +53,14 @@
 - Xorg：xserver-xorg-core 21.1.4、xserver-xorg-video-fbdev、xserver-xorg-input-libinput、xserver-xorg-input-evdev、xdotool；
 - 音频：pipewire 0.3.48、pipewire-pulse、pipewire-media-session、pulseaudio-utils、net-tools，libpulse0 等；
 - 其它：xdg-desktop-portal、xdg-desktop-portal-gtk（用于尝试本地文件夹选择，仍未解决）、matchbox-window-manager（已安装但最终未使用）。
-- 系统级改动：`/etc/pipewire/media-session.d/media-session.conf` 的 `default` 模块组追加 `metadata/default-nodes/default-profile/default-routes/alsa-seq/alsa-monitor`（修改后的文件见 pocket/docs/media-session.conf.example）。
+- 系统级改动：`/etc/pipewire/media-session.d/media-session.conf` 的 `default` 模块组追加 `metadata/default-nodes/default-profile/default-routes/alsa-seq/alsa-monitor`（原文件备份见 device_backups/media-session.conf 为修改后版本）。
 
 ## 自动更新（update.py）
 - Folia 官方 Linux tar.gz 不支持自动更新（`isAutoUpdaterSupported()` 仅 win32）；
 - `update.py check`：GET api.github.com latest release → 与 `version` 比较 → 有新版则按镜像列表（edgeone.gh-proxy.com / ghproxy.net / gh-proxy.com / github.moeyy.xyz / 原址）下载 `*linux-arm64.tar.gz` 到 `update/`，校验 size 与 sha256 digest（若资产提供）并解压，写 `update/ready` 与 `update/version`；
 - `update.py apply`：在 launcher cleanup 中执行（应用已退出），`app` → `app.old`、新目录 → `app`、更新 `version`，后台清理旧目录与 stage；
 - 实测 up to date（0.8.4、0.8.6）；下载/替换分支未能在无新版发布时端到端触发，但逻辑与镜像可达性已核对。
-- 2026-12-27：0.8.6 发布后 `update.py check` 在掌机上发现 latest 0.8.6，但 edgeone 镜像下载超时（36MB 后无进展）；改为本机经 ghproxy.net/gh-proxy.com 分块下载（sha256 `885606168d6c163fba887f027bc86f315191be529bd4481440c3d190365a91e7` 校验通过），上传到 `update/folia.tar.gz`、掌机 `tar -xzf` 解压到 `update/extract`、核对 151 个文件大小一致后 `mv app app.old.084`→`mv extract/folia-major-0.8.6-linux-arm64 app`→`echo 0.8.6 > version`，验证后删除旧版与 stage。
+- 2026-12-27：0.8.6 发布后 `update.py check` 在掌机上发现 latest 0.8.6，但 edgeone 镜像下载超时（36MB 后无进展）；改为本机经 ghproxy.net/gh-proxy.com 分块下载（`tools/download086c.mjs`，148s，sha256 `885606168d6c163fba887f027bc86f315191be529bd4481440c3d190365a91e7` 校验通过），pscp 上传到 `update/folia.tar.gz`、掌机 `tar -xzf` 解压到 `update/extract`、核对 151 个文件大小一致后 `mv app app.old.084`→`mv extract/folia-major-0.8.6-linux-arm64 app`→`echo 0.8.6 > version`，验证后删除旧版与 stage。
 
 ## 黑屏问题：根因、处理与使用须知（2026-12-26 定位）
 - **现象**：点 Folia 后或退出 Folia 后掌机黑屏（屏幕全黑，无画面）。
@@ -85,5 +85,13 @@
 - 首次启动有版本更新弹窗与「认识思索模式」/「认识 Folia」引导，需点击关闭。
 
 ## 发布包（2026-12-27 打包）
-- 目录结构：`Folia/` 下含 `Folia.sh`、`folia/`（launcher.sh、xorg-fb.conf、update.py、version=0.8.6、eglshim.c、bin/{folia-inputd,fbtool,eglshim.so}、app/ 为官方 0.8.6）、`imgs/Folia.png`、`使用说明.txt`；不含 `home/`（用户数据、模组）和日志，首次启动自建 home。
-- 压缩包：`Folia-0.8.6-pocket-H700.tar.gz`（sha256 `3e59c281a8076be571eccc058ef4a78fcce8013142f48eb786f81897af2a83c5`）与 `Folia-0.8.6-pocket-H700.zip`（sha256 `0b60d67ed99de8fd9ed3f1c56e3697daff28c8cab6688ae06ebe291349c000fe`），各带 `.sha256` 文件；tar/zip 内保留可执行权限。
+- 解包目录：`E:\document\folia\dist\Folia\` —— `Folia.sh`、`folia/`（launcher.sh、xorg-fb.conf、update.py、version=0.8.6、eglshim.c、bin/{folia-inputd,fbtool,eglshim.so}、app/ 为官方 0.8.6）、`imgs/Folia.png`、`使用说明.txt`；不含 `home/`（用户数据、模组）和日志，首次启动自建 home。
+- 压缩包：`dist\Folia-0.8.6-pocket-H700.tar.gz`（295,157,040 B，sha256 `3e59c281a8076be571eccc058ef4a78fcce8013142f48eb786f81897af2a83c5`）与 `dist\Folia-0.8.6-pocket-H700.zip`（295,188,075 B，sha256 `0b60d67ed99de8fd9ed3f1c56e3697daff28c8cab6688ae06ebe291349c000fe`），各带 `.sha256` 文件；tar/zip 内保留可执行权限（Folia.sh、launcher.sh、bin/*、folia-major 0755）。
+- 打包脚本：`tools/buildpack.py`（解压 0.8.6 tgz 到 dist/Folia/folia/app）、`tools/packtar.py`、`tools/packzip.py`；说明文本源 `tools/使用说明.txt`。
+
+## 播放页封面显示排查（2026-12-27）
+- 现象：封面墙（资料库墙面）封面正常，切到播放页后封面不显示。
+- 排查方式：临时给 launcher 加 `--remote-debugging-port=9222` 用本机 CDP 调试（结束后已恢复干净 launcher，md5 `cfe9d4dac889874c2df4d402d36553ad`，重启验证无 9222）。
+- 实测：网易云封面（p3.music.126.net）与 QQ 封面（y.gtimg.cn，应用会改 https）在页面内 `Image(crossOrigin='anonymous')` 都能正常加载；在播放页逐样式扫描 17 个可视化：`monet` 显示 304×304 专辑封面，`pendolo` 把封面画进 canvas，其余样式（tune/still/classic/partita/cadenza/cappella/claddagh/diorama/nebbia/fume/machi/metaphor/sonnet/tempera/tilt）本身不显示专辑封面（只有底部条 44px 隐藏缩略图），属样式设计。
+- 另一诱因：QQ 音乐登录态过期时点歌返回「QQ音乐未返回音频 登录后或许可以播放」，播放页会空白（无歌词无封面）；重新扫码登录 QQ 后播放 渡口（蔡琴）封面正常。
+- 结论：封面链路本身正常；「播放界面不显示封面」是部分歌词样式本身不显示封面，或 QQ 登录过期导致播放失败。QQ 登录态因无 keyring 重启后可能变为「QQ音乐的登录已过期」，需重新扫码。
