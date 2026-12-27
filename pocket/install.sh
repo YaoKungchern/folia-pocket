@@ -8,7 +8,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APPS="${1:-/mnt/sdcard/Roms/APPS}"
 DEST="$APPS/folia"
-VERSION="${FOLIA_VERSION:-0.8.4}"
+VERSION="${FOLIA_VERSION:-0.8.6}"
 
 die() { echo "[install] $*" >&2; exit 1; }
 [ -d "$APPS" ] || die "APPS 目录不存在: $APPS"

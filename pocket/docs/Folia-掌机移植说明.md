@@ -3,7 +3,7 @@
 ## 安装位置与启动
 - 卡2：`/mnt/sdcard/Roms/APPS/Folia.sh`（前端「APPS」中显示 Folia）；`Folia.sh` 调用 `/mnt/sdcard/Roms/APPS/folia/launcher.sh`。
 - 图标：`/mnt/sdcard/Roms/APPS/imgs/Folia.png`（256×256 PNG，取自官方 `app/resources/icon.png` 512×512 缩放；与 `网易云音乐.png`、`ROCreader.png` 同规则：文件名 = 入口脚本名）；仓库内 `pocket/icon/Folia.png`。
-- 应用本体：`/mnt/sdcard/Roms/APPS/folia/app/`（官方 v0.8.4 linux-arm64 包解压，未改二进制）。
+- 应用本体：`/mnt/sdcard/Roms/APPS/folia/app/`（官方 v0.8.6 linux-arm64 包解压，未改二进制；2026-12-27 从 0.8.4 升级）。
 - 配置与数据：`/mnt/sdcard/Roms/APPS/folia/home/`；日志：`/mnt/sdcard/Roms/APPS/folia/folia-launch.log`、`update.log`、`xorg.log`。
 - 版本化备份：本仓库 `pocket/` 目录（launcher.sh、Folia.sh、update.py、xorg-fb.conf、folia-inputd/eglshim/fbtool 的源码与预编译二进制、icon/Folia.png、docs/）。
 
@@ -59,7 +59,8 @@
 - Folia 官方 Linux tar.gz 不支持自动更新（`isAutoUpdaterSupported()` 仅 win32）；
 - `update.py check`：GET api.github.com latest release → 与 `version` 比较 → 有新版则按镜像列表（edgeone.gh-proxy.com / ghproxy.net / gh-proxy.com / github.moeyy.xyz / 原址）下载 `*linux-arm64.tar.gz` 到 `update/`，校验 size 与 sha256 digest（若资产提供）并解压，写 `update/ready` 与 `update/version`；
 - `update.py apply`：在 launcher cleanup 中执行（应用已退出），`app` → `app.old`、新目录 → `app`、更新 `version`，后台清理旧目录与 stage；
-- 实测 up to date（0.8.4）；下载/替换分支未能在无新版发布时端到端触发，但逻辑与镜像可达性已核对。
+- 实测 up to date（0.8.4、0.8.6）；下载/替换分支未能在无新版发布时端到端触发，但逻辑与镜像可达性已核对。
+- 2026-12-27：0.8.6 发布后 `update.py check` 在掌机上发现 latest 0.8.6，但 edgeone 镜像下载超时（36MB 后无进展）；改为本机经 ghproxy.net/gh-proxy.com 分块下载（sha256 `885606168d6c163fba887f027bc86f315191be529bd4481440c3d190365a91e7` 校验通过），上传到 `update/folia.tar.gz`、掌机 `tar -xzf` 解压到 `update/extract`、核对 151 个文件大小一致后 `mv app app.old.084`→`mv extract/folia-major-0.8.6-linux-arm64 app`→`echo 0.8.6 > version`，验证后删除旧版与 stage。
 
 ## 黑屏问题：根因、处理与使用须知（2026-12-26 定位）
 - **现象**：点 Folia 后或退出 Folia 后掌机黑屏（屏幕全黑，无画面）。
@@ -73,7 +74,7 @@
   - `launcher.sh` 中 IN_FRONTEND=0 且无 muos2 的旧分支（systemctl stop/start）还在，只在既没 muos2 也不在 cgroup 的异常情况下才会走到。
 
 ## 已验证 / 已知限制
-- 已验证：Folia 0.8.4 从 muOS 菜单流程启动（含 SSH 自动交接）与退出后 muOS 前端恢复（muos2 tty2/156MB）、本地曲目播放（OPFS 测试导入 24s WAV + 同名 LRC，测试数据已清理）、歌词动画显示与帧率测量、Mali-G31 WebGL（`ANGLE (ARM, Mali-G31…)`）与 diorama 样式恢复、音频输出（PipeWire → ALSA，/proc/asound/card0/pcm0p/sub0/status=RUNNING）、手柄全键映射与 Start 行为、正常退出并恢复 muOS 前端、更新检查、无调试端口（9222 已关闭、LD_DEBUG 已去掉）。
+- 已验证：Folia 0.8.4 → 0.8.6 升级（app.asar package.json version=0.8.6；启动正常、Xorg/pipewire/inputd/Mali shim `eglInitialize -> 1`、网易云模组 `[Netease API] startup running`、截图正常、无 9222 端口）；Folia 从 muOS 菜单流程启动（含 SSH 自动交接）与退出后 muOS 前端恢复（muos2 tty2/156MB）、本地曲目播放（OPFS 测试导入 24s WAV + 同名 LRC，测试数据已清理）、歌词动画显示与帧率测量、Mali-G31 WebGL（`ANGLE (ARM, Mali-G31…)`）与 diorama 样式恢复、音频输出（PipeWire → ALSA，/proc/asound/card0/pcm0p/sub0/status=RUNNING）、手柄全键映射与 Start 行为、正常退出并恢复 muOS 前端、更新检查、无调试端口（9222 已关闭、LD_DEBUG 已去掉）。
 - QQ 音乐在线搜索可用（20+ 结果）；未登录时播放提示「QQ音乐未返回音频」；登录弹窗显示二维码，扫码需用户自行完成；
 - 网易云音乐音源模组（folium-netease v1.0.0，社区未签名）已安装并启用：搜索 251 条、未登录可播放可用曲目、重启后自动加载；登录需用户自行扫码。
 - 本地「导入文件夹」：`window.showDirectoryPicker()` 在 Electron 43/Linux 无 portal 或 portal 存在时均 AbortError（Electron/Chromium portal 路径问题），暂不可用；如需导入本地音乐需上游修复或用其他入口；

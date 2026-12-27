@@ -58,7 +58,7 @@ apt-get install -y -o Dir::Etc::sourcelist=/tmp/ports.list -o Dir::Etc::sourcepa
 
 ```bash
 # 在掌机上（或把仓库目录拷到掌机后）：
-FOLIA_TGZ=/path/to/folia-major-0.8.4-linux-arm64.tar.gz sudo bash pocket/install.sh
+FOLIA_TGZ=/path/to/folia-major-0.8.6-linux-arm64.tar.gz sudo bash pocket/install.sh
 ```
 
 `install.sh` 会把运行层拷到 `/mnt/sdcard/Roms/APPS/folia/`、入口 `Folia.sh` 与图标 `imgs/Folia.png`。
